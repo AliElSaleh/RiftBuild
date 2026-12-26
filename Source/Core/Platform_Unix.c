@@ -705,97 +705,51 @@ bool Platform_FindFile(String FileName, String ExtensionWithDot)
     return Platform_FindFile_Ex(FileName, ExtensionWithDot, NULL);
 }
 
+static bool Internal_IsNonEmptyExecutable(const String FilePath)
+{
+    struct stat FileStat = {0};
+    const bool bExists = stat((const char*)FilePath.Data, &FileStat) == 0;
+    const bool bHasExecutePermission = (FileStat.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)) != 0;
+
+    return bExists && S_ISREG(FileStat.st_mode) && FileStat.st_size > 0 && bHasExecutePermission;
+}
+
 bool Platform_FindFile_Ex(String FileName, String ExtensionWithDot, String* OutFilePath)
 {
-    char* Path = getenv("PATH");
-    const String PathStr = CStr(Path);
-
     bool bFound = false;
 
-    StringLocal(P, MAX_PATH_LENGTH);
-    u32 Offset = 0;
-    u32 Len = 0;
-    for (u32 i = 0; i < PathStr.Length; i++)
+    const char* PathVariable = getenv("PATH");
+
+    if (PathVariable != NULL && String_IsValid(FileName))
     {
-        if (PathStr.Data[i] == ':' || i == PathStr.Length-1) // end of an entry, process it
+        String RemainingPath = CStr(PathVariable);
+
+        while (!bFound && RemainingPath.Length > 0)
         {
-            String_Copy(&P, StrSlice(StrShiftF(PathStr, Offset).Data, Len));
-            Offset = i+1;
-            Len = 0;
+            u32 SeparatorIndex = 0;
+            const bool bHasSeparator = String_IndexOfChar(RemainingPath, ':', &SeparatorIndex);
+            const u32 DirectoryLength = bHasSeparator ? SeparatorIndex : RemainingPath.Length;
+            const String Directory = StrSlice(RemainingPath.Data, DirectoryLength);
 
-            if (bFound)
-                break;
-
-            DIR* dir = opendir((const char*)P.Data);
-            if (dir == NULL)
+            if (Directory.Length > 0)
             {
-                continue;
-            }
+                StringLocal(Candidate, MAX_PATH_LENGTH);
+                String_BuildPath(&Candidate, Directory, FileName);
 
-            struct dirent* Entry = NULL;
-            while ((Entry = readdir(dir)))
-            {
-                if (Entry->d_name[0] == '.' && 
-                    (!Entry->d_name[1] || (Entry->d_name[1] == '.' && !Entry->d_name[2])))
+                if (!String_EndsWith(FileName, ExtensionWithDot, true))
                 {
-                    continue;
+                    String_Append(&Candidate, ExtensionWithDot);
                 }
 
-                const String EntryName = CStr(Entry->d_name);
+                bFound = Internal_IsNonEmptyExecutable(Candidate);
 
-                StringLocal(FullPath, MAX_PATH_LENGTH);
-                String_BuildPath(&FullPath, P, EntryName);
-                
-                if (Entry->d_type != DT_DIR)
+                if (bFound && OutFilePath)
                 {
-                    u64 FileSize = 0;
-                    struct stat filestat = {0};
-                    stat((const char*)FullPath.Data, &filestat);
-                    FileSize = (u64)filestat.st_size;
-
-                    if (FileSize > 0)
-                    {
-                        // is this file an executeable?
-                        if (((filestat.st_mode & S_IXUSR) || (filestat.st_mode & S_IXGRP) || (filestat.st_mode & S_IXOTH)))
-                        {
-                            //LOG("%S", EntryName);
-                            if (ExtensionWithDot.Length > 0)
-                            {
-                                u32 LastDot = 0;
-                                if (String_IndexOfLastChar(EntryName, '.', &LastDot))
-                                {
-                                    if (String_IsEqual(FileName, StrSlice(EntryName.Data, LastDot), false) &&
-                                        String_EndsWith(FileName, ExtensionWithDot, true))
-                                    {
-                                        bFound = true;
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                if (String_IsEqual(FileName, EntryName, false))
-                                {
-                                    bFound = true;
-                                }
-                            }
-
-                            if (bFound)
-                            {
-                                if (OutFilePath)
-                                    String_Copy(OutFilePath, FullPath);
-
-                                break;
-                            }
-                        }
-                    }
+                    String_Copy(OutFilePath, Candidate);
                 }
             }
 
-            closedir(dir);
-        }
-        else
-        {
-            Len++;
+            RemainingPath = StrShiftF(RemainingPath, DirectoryLength + 1);
         }
     }
 
