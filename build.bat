@@ -20,6 +20,7 @@ clang "Source/Core/Memory.c" ^
       "Source/Core/Log.c" ^
       "Source/Core/Platform_Core.c" ^
       "Source/Core/Platform_Windows.c" ^
+      "Source/Main.c" ^
       "Source/Program.c" ^
       "Source/Backend.c" ^
       "Source/Parse.c" ^
