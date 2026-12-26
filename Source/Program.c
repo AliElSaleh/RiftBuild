@@ -3777,10 +3777,6 @@ void AddInternalVariable(const String Name, const String Value)
     c.Name = Name;
     c.Value = Value;
 
-    #if RIFT_DEBUG
-    ENSURE(Name.Length > 0);
-    #endif
-
     if (Name.Length > 0)
     {
         Array_Add(InternalVariablesDB, c);

@@ -73,8 +73,43 @@ static void LogLastError(const String Prefix)
 #define LogLastError(...)
 #endif
 
-static void Internal_SignalHandler(int signal)
+static void Internal_SignalHandler(int Signal)
 {
+    String CrashMessage = String_Null();
+
+    switch (Signal)
+    {
+        case SIGILL:
+        {
+            CrashMessage = S("\n[CRASH] The program stopped because of signal SIGILL (illegal instruction or failed assertion)\n");
+            break;
+        }
+
+        case SIGABRT:
+        {
+            CrashMessage = S("\n[CRASH] The program stopped because of signal SIGABRT (abort)\n");
+            break;
+        }
+
+        case SIGSEGV:
+        {
+            CrashMessage = S("\n[CRASH] The program stopped because of signal SIGSEGV (invalid memory access)\n");
+            break;
+        }
+
+        default:
+        {
+            break;
+        }
+    }
+
+    if (CrashMessage.Length > 0)
+    {
+        const u8 ErrorColor = 3;
+        const bool bIsError = true;
+        Platform_ConsoleWrite_CustomLength((const char*)CrashMessage.Data, CrashMessage.Length, ErrorColor, bIsError);
+    }
+
     exit(1);
 }
 
