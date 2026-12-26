@@ -7,4 +7,4 @@ Assembly CoreTests
 Compiler.Flags $SharedCompilerFlags
 
 Linker.Subsystem Console
-Linker.Stack     8000000 # 8MB
+Linker.Stack:!ftlc 8000000 # 8MB

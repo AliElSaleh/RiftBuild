@@ -62,6 +62,13 @@ if tcc
     }
 }
 
+if ftlc
+{
+    SharedCompilerFlags              -std=c99 -fno-strict-aliasing
+    SharedCompilerFlags:debug        -O0 -g
+    SharedCompilerFlags:!debug       -O3
+}
+
 if clang|gcc
 {
     WarningFlags                     -Wall -Wextra -Wshadow -Wconversion -Wmissing-prototypes -Wunused -Wuninitialized -Wimplicit-fallthrough -Wswitch-default -Wswitch-enum -Werror

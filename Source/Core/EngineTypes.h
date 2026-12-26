@@ -51,7 +51,7 @@ typedef struct LinearAllocator LinearAllocator;
 #define LANG_C_STD_23 __STDC_VERSION__ >= 202301L
 #endif
 
-#if LANG_C
+#if LANG_C && !(LANG_C_STD_23)
     #if defined(__TINYC__)
         typedef int bool;
     #else
@@ -148,9 +148,9 @@ typedef struct LinearAllocator LinearAllocator;
 
 #define STRUCT(Name)            typedef struct Name Name; struct Name
 #define UNION(Name)             typedef union Name Name; union Name
-#define ENUM(Name)              typedef u8 Name; enum Name
+#define ENUM(Name)              typedef u8 Name; enum
 // #define ENUM(Name)              typedef enum Name Name; enum Name
-#define ENUM_T(Name, Type)      typedef Type Name; enum Name
+#define ENUM_T(Name, Type)      typedef Type Name; enum
 
 STRUCT(String) // 16 bytes
 {

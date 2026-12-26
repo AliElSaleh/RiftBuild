@@ -47,7 +47,7 @@ Compiler.Defines:mem      MAX_MEMORY_MB=%mem
 
 Linker.Flags              $SharedLinkerFlags
 Linker.Subsystem          Console
-Linker.Stack              8000000 # 8MB
+Linker.Stack:!ftlc        8000000 # 8MB
 
 Libraries:bsd             pthread
 
@@ -61,7 +61,7 @@ if windows
     Libraries:asan:clang:!debug clang_rt.asan_dynamic-x86_64
 }
 
-option.compiler(clang gcc msvc tcc) Select a compiler vendor to build with.
+option.compiler(clang gcc msvc tcc ftlc) Select a compiler vendor to build with.
 option.debug                        Build the debug version of this program.
 option.32                           Build for 32-bit architectures.
 option.asan                         Enable address sanitizer for memory debugging purposes.
